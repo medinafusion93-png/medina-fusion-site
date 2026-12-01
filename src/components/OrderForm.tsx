@@ -84,7 +84,7 @@ function Field({ name, label, required, type = 'text', autoComplete, placeholder
 }
 
 export default function OrderForm() {
-  const { lines, total, tva, ttc, count, submit, status, openWhatsApp, decrement, increment } = useCart();
+  const { lines, total, tva, ttc, count, submit, status, openWhatsApp, decrement, increment, clearCart } = useCart();
   const loading = status.state === 'loading' && status.type === 'commande';
 
   return (
@@ -206,6 +206,15 @@ export default function OrderForm() {
                   <dd className="text-2xl font-extrabold tabular-nums text-gold">{formatPrice(ttc)}</dd>
                 </div>
               </dl>
+              <button
+                type="button"
+                onClick={() => {
+                  if (window.confirm('Vider le panier ?')) clearCart();
+                }}
+                className="mt-3 text-sm text-neutral-400 underline underline-offset-2 hover:text-gold"
+              >
+                Vider le panier
+              </button>
               <CartSuggestions />
             </>
           )}

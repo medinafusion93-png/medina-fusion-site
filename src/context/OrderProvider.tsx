@@ -184,6 +184,8 @@ export function OrderProvider({ children }: { children: ReactNode }) {
       void enregistrerDemande({ ...payload, notes: ['[Envoyée via WhatsApp]', payload.notes].filter(Boolean).join(' ') });
     }
     window.open(whatsappUrl(payload), '_blank', 'noopener');
+    // La commande est partie dans le message WhatsApp : on repart d'un panier vide
+    setQuantities({});
   }, [info, lines, total]);
 
   const resetStatus = useCallback(() => setStatus({ state: 'idle' }), []);

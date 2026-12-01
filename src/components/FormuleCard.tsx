@@ -1,5 +1,6 @@
 import { useCart } from '../hooks/useCart';
-import { formatPrice } from '../lib/format';
+import { TVA_RATE } from '../data/config';
+import { formatPrice, round2 } from '../lib/format';
 import type { Formule } from '../types';
 import QuantityStepper from './QuantityStepper';
 
@@ -37,6 +38,9 @@ export default function FormuleCard({ formule }: { formule: Formule }) {
           Vous économisez {formatPrice(economie)} par personne
         </p>
       )}
+      <p className="mt-1 text-sm text-neutral-300">
+        soit <strong className="text-white">{formatPrice(round2(formule.prix * (1 + TVA_RATE)))} TTC</strong> /pers.
+      </p>
       <p className="mt-1 text-xs uppercase tracking-wider text-neutral-300">
         Minimum {formule.minPersonnes} personnes
       </p>
@@ -58,7 +62,7 @@ export default function FormuleCard({ formule }: { formule: Formule }) {
         <span className="text-sm text-neutral-300">
           {persons > 0 ? (
             <>
-              <strong className="text-white">{persons} pers.</strong> · {formatPrice(persons * formule.prix)} HT
+              <strong className="text-white">{persons} pers.</strong> · {formatPrice(persons * formule.prix)} HT · {formatPrice(round2(persons * formule.prix * (1 + TVA_RATE)))} TTC
             </>
           ) : (
             'Nombre de personnes'

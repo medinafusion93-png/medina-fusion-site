@@ -58,6 +58,10 @@
       content="Traiteur libano-tunisien fait maison à Bagnolet : plateaux repas, buffets, petit-déjeuner et brunch pour vos événements d'entreprise. Commande instantanée dès 6 personnes."
     />
     <meta name="theme-color" content="#1c1814" />
+    <style>
+      /* Badge de l'hébergeur qui recouvrait la barre panier */
+      [id*="netlify" i], [class*="netlify" i], iframe[src*="netlify" i], a[href*="netlify.com"][style*="fixed"] { display: none !important; }
+    </style>
     <link rel="icon" href="/logo.png" />
   </head>
   <body class="bg-ink text-neutral-100">
@@ -67,15 +71,20 @@
       // les boutons Commander / WhatsApp de la barre panier sur mobile.
       (function () {
         function estBadge(el) {
-          if (!el || el.id === 'root' || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return false;
+          if (!el || el.id === 'root' || el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.tagName === 'HEAD' || el.tagName === 'BODY') return false;
+          // Badge en élément personnalisé (souvent avec Shadow DOM fermé, texte invisible depuis la page)
+          if (el.tagName.indexOf('-') !== -1) return true;
+          var attrs = '';
+          for (var a = 0; a < el.attributes.length; a++) attrs += ' ' + el.attributes[a].name + '=' + el.attributes[a].value;
           var txt = (el.textContent || '') + (el.shadowRoot ? el.shadowRoot.textContent || '' : '');
-          var src = el.tagName === 'IFRAME' ? el.getAttribute('src') || '' : '';
-          return /powered by\s*netlify/i.test(txt) || /netlify/i.test(src);
+          return /powered by\s*netlify/i.test(txt) || /netlify/i.test(attrs);
         }
         function nettoyer() {
-          var enfants = document.body ? document.body.children : [];
-          for (var i = 0; i < enfants.length; i++) {
-            if (estBadge(enfants[i])) enfants[i].style.setProperty('display', 'none', 'important');
+          var listes = [document.documentElement.children, document.body ? document.body.children : []];
+          for (var l = 0; l < listes.length; l++) {
+            for (var i = 0; i < listes[l].length; i++) {
+              if (estBadge(listes[l][i])) listes[l][i].style.setProperty('display', 'none', 'important');
+            }
           }
         }
         new MutationObserver(nettoyer).observe(document.documentElement, { childList: true, subtree: false });

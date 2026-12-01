@@ -62,6 +62,30 @@
   </head>
   <body class="bg-ink text-neutral-100">
     <div id="root"></div>
+    <script>
+      // Masque le badge « Powered by Netlify » ajouté par l'hébergeur : il recouvrait
+      // les boutons Commander / WhatsApp de la barre panier sur mobile.
+      (function () {
+        function estBadge(el) {
+          if (!el || el.id === 'root' || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return false;
+          var txt = (el.textContent || '') + (el.shadowRoot ? el.shadowRoot.textContent || '' : '');
+          var src = el.tagName === 'IFRAME' ? el.getAttribute('src') || '' : '';
+          return /powered by\s*netlify/i.test(txt) || /netlify/i.test(src);
+        }
+        function nettoyer() {
+          var enfants = document.body ? document.body.children : [];
+          for (var i = 0; i < enfants.length; i++) {
+            if (estBadge(enfants[i])) enfants[i].style.setProperty('display', 'none', 'important');
+          }
+        }
+        new MutationObserver(nettoyer).observe(document.documentElement, { childList: true, subtree: false });
+        document.addEventListener('DOMContentLoaded', function () {
+          nettoyer();
+          new MutationObserver(nettoyer).observe(document.body, { childList: true });
+        });
+        window.addEventListener('load', function () { nettoyer(); setTimeout(nettoyer, 1500); setTimeout(nettoyer, 4000); });
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -15,6 +15,7 @@ import Reassurance from './components/Reassurance';
 import ProductSection from './components/ProductSection';
 import StatusNotice from './components/StatusNotice';
 import WhatsAppFab from './components/WhatsAppFab';
+import WhatsAppGate from './components/WhatsAppGate';
 import { CATEGORIES } from './data/products';
 
 export default function App() {
@@ -49,6 +50,7 @@ export default function App() {
       <CartBar />
       <WhatsAppFab />
       <StatusNotice />
+      <WhatsAppGate />
     </MotionConfig>
   );
 }

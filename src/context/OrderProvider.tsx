@@ -4,7 +4,7 @@ import { clamp, step, toLines, totals, type Quantities } from '../lib/cart';
 import { appliquerOffres } from '../lib/offres';
 import { lireRef } from '../lib/prospection-ref';
 import { buildPayload, enregistrerDemande, mailtoUrl, postToWebhook, whatsappUrl } from '../lib/order';
-import { validate, type FieldErrors } from '../lib/validation';
+import { isPhone, validate, type FieldErrors } from '../lib/validation';
 import type { CartLine, CustomerInfo, OrderType, SubmitStatus } from '../types';
 
 const STORAGE_KEY = 'mf-cart-v1';
@@ -44,6 +44,10 @@ export interface OrderContextValue {
   resetStatus: () => void;
   submit: (type: OrderType) => Promise<void>;
   openWhatsApp: () => void;
+  /** Fenêtre « nom + téléphone » affichée avant WhatsApp si ces infos manquent */
+  whatsappGate: boolean;
+  closeWhatsAppGate: () => void;
+  confirmWhatsApp: (nom: string, tel: string) => void;
 }
 
 export const OrderContext = createContext<OrderContextValue | null>(null);
@@ -173,20 +177,48 @@ export function OrderProvider({ children }: { children: ReactNode }) {
     [info, lines, total, status.state],
   );
 
+  const [whatsappGate, setWhatsappGate] = useState(false);
+
+  const sendWhatsApp = useCallback(
+    (i: CustomerInfo) => {
+      const payload = buildPayload(i, lines, total, 'commande', lireRef());
+      // Trace dans l’espace admin (coordonnées toujours présentes à ce stade)
+      void enregistrerDemande({ ...payload, notes: ['[Envoyée via WhatsApp]', payload.notes].filter(Boolean).join(' ') });
+      window.open(whatsappUrl(payload), '_blank', 'noopener');
+      // La commande est partie dans le message WhatsApp : on repart d'un panier vide
+      setQuantities({});
+      setWhatsappGate(false);
+    },
+    [lines, total],
+  );
+
   const openWhatsApp = useCallback(() => {
     if (lines.length === 0) {
       setStatus({ state: 'invalid', message: 'Votre panier est vide : ajoutez au moins un article.' });
       return;
     }
-    const payload = buildPayload(info, lines, total, 'commande', lireRef());
-    // Trace dans l’espace admin si le client a laissé ses coordonnées
-    if (payload.entreprise || payload.email || payload.tel) {
-      void enregistrerDemande({ ...payload, notes: ['[Envoyée via WhatsApp]', payload.notes].filter(Boolean).join(' ') });
+    const aUnNom = !!(info.entreprise.trim() || info.contact.trim());
+    if (!aUnNom || !isPhone(info.tel)) {
+      setWhatsappGate(true);
+      return;
     }
-    window.open(whatsappUrl(payload), '_blank', 'noopener');
-    // La commande est partie dans le message WhatsApp : on repart d'un panier vide
-    setQuantities({});
-  }, [info, lines, total]);
+    sendWhatsApp(info);
+  }, [info, lines, sendWhatsApp]);
+
+  const confirmWhatsApp = useCallback(
+    (nom: string, tel: string) => {
+      const next: CustomerInfo = {
+        ...info,
+        entreprise: info.entreprise.trim() || nom.trim(),
+        tel: tel.trim(),
+      };
+      setInfo(next);
+      sendWhatsApp(next);
+    },
+    [info, sendWhatsApp],
+  );
+
+  const closeWhatsAppGate = useCallback(() => setWhatsappGate(false), []);
 
   const resetStatus = useCallback(() => setStatus({ state: 'idle' }), []);
 
@@ -210,8 +242,11 @@ export function OrderProvider({ children }: { children: ReactNode }) {
       resetStatus,
       submit,
       openWhatsApp,
+      whatsappGate,
+      closeWhatsAppGate,
+      confirmWhatsApp,
     }),
-    [quantities, lines, count, total, tva, ttc, increment, decrement, setQuantity, addMany, clearCart, info, setField, errors, status, resetStatus, submit, openWhatsApp],
+    [quantities, lines, count, total, tva, ttc, increment, decrement, setQuantity, addMany, clearCart, info, setField, errors, status, resetStatus, submit, openWhatsApp, whatsappGate, closeWhatsAppGate, confirmWhatsApp],
   );
 
   return <OrderContext.Provider value={value}>{children}</OrderContext.Provider>;

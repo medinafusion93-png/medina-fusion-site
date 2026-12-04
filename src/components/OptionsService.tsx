@@ -14,15 +14,11 @@ export const SERVEUR_POUR = 15;
 export const SERVEUR_HEURES_MIN = 4;
 const PERS_PAR_CHAUFFE_PLAT = 20;
 
-/** Texte ajouté aux remarques de la commande pour les options sur devis */
+/** Précision ajoutée aux remarques : le panier ne contient que le total d’heures */
 export function noteOptionsDevis(o: OptionsDevis, personnes: number): string {
-  const parts: string[] = [];
-  if (o.serveur) {
-    const n = Math.ceil(personnes / SERVEUR_POUR);
-    parts.push(`Serveur sur place : ${n} serveur${n > 1 ? 's' : ''} × ${o.heures} h`);
-  }
-  if (o.deco) parts.push('Décoration du buffet');
-  return parts.length ? `[Options sur devis] ${parts.join(', ')}` : '';
+  if (!o.serveur) return '';
+  const n = Math.ceil(personnes / SERVEUR_POUR);
+  return `Service : ${n} serveur${n > 1 ? 's' : ''} × ${o.heures} h`;
 }
 
 function Ligne({
@@ -89,6 +85,12 @@ export default function OptionsService({
   const offerts = lines.find((l) => l.id === CHAUFFE_PLAT_OFFERT_ID)?.quantite ?? 0;
   const nbChauffe = Math.ceil(personnes / PERS_PAR_CHAUFFE_PLAT);
   const nbServeurs = Math.ceil(personnes / SERVEUR_POUR);
+  const serveur = ORDERABLES.get('service-serveur');
+  const deco = ORDERABLES.get('decoration-buffet');
+  const majServeur = (o: OptionsDevis) => {
+    setDevis(o);
+    setQuantity('service-serveur', o.serveur ? nbServeurs * o.heures : 0);
+  };
   const btn =
     'flex h-8 w-8 items-center justify-center rounded-full border border-white/20 text-lg font-bold text-neutral-200 hover:border-gold disabled:opacity-30';
 
@@ -129,12 +131,13 @@ export default function OptionsService({
               prix={formatPrice(chauffe.prix * nbChauffe)}
             />
           ))}
+        {serveur && (
         <Ligne
           coche={devis.serveur}
-          onChange={(v) => setDevis({ ...devis, serveur: v })}
+          onChange={(v) => majServeur({ ...devis, serveur: v })}
           titre="Serveur sur place"
-          detail={`${nbServeurs} serveur${nbServeurs > 1 ? 's' : ''} (1 pour ${SERVEUR_POUR} invités), ${SERVEUR_HEURES_MIN} h minimum`}
-          prix="Sur devis"
+          detail={`${nbServeurs} serveur${nbServeurs > 1 ? 's' : ''} (1 pour ${SERVEUR_POUR} invités) · ${formatPrice(serveur.prix)} par serveur et par heure, ${SERVEUR_HEURES_MIN} h minimum`}
+          prix={formatPrice(serveur.prix * nbServeurs * devis.heures)}
         >
           {devis.serveur && (
             <div className="ml-9 mt-3 flex items-center gap-3">
@@ -142,7 +145,7 @@ export default function OptionsService({
               <button
                 type="button"
                 className={btn}
-                onClick={() => setDevis({ ...devis, heures: Math.max(SERVEUR_HEURES_MIN, devis.heures - 1) })}
+                onClick={() => majServeur({ ...devis, heures: Math.max(SERVEUR_HEURES_MIN, devis.heures - 1) })}
                 disabled={devis.heures <= SERVEUR_HEURES_MIN}
                 aria-label="Une heure de moins"
               >
@@ -154,7 +157,7 @@ export default function OptionsService({
               <button
                 type="button"
                 className={btn}
-                onClick={() => setDevis({ ...devis, heures: Math.min(12, devis.heures + 1) })}
+                onClick={() => majServeur({ ...devis, heures: Math.min(12, devis.heures + 1) })}
                 aria-label="Une heure de plus"
               >
                 +
@@ -162,17 +165,22 @@ export default function OptionsService({
             </div>
           )}
         </Ligne>
-        <Ligne
-          coche={devis.deco}
-          onChange={(v) => setDevis({ ...devis, deco: v })}
-          titre="Décoration du buffet"
-          detail="Nappes, présentoirs, compositions florales et fruits de décoration"
-          prix="Sur devis"
-        />
+        )}
+        {deco && (
+          <Ligne
+            coche={(quantities[deco.id] ?? 0) > 0}
+            onChange={(v) => setQuantity(deco.id, v ? personnes : 0)}
+            titre="Décoration du buffet"
+            detail="Nappes, présentoirs, compositions florales et fruits de décoration"
+            prix={
+              <>
+                {formatPrice(deco.prix * personnes)}
+                <span className="font-normal text-neutral-400"> · {formatPrice(deco.prix)}/pers.</span>
+              </>
+            }
+          />
+        )}
       </ul>
-      {(devis.serveur || devis.deco) && (
-        <p className="mt-4 text-sm text-neutral-400">Les options sur devis sont chiffrées avec la confirmation de votre commande.</p>
-      )}
     </fieldset>
   );
 }

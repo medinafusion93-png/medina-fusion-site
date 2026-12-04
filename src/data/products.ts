@@ -213,6 +213,20 @@ export const CATEGORIES: ProductCategory[] = [
         description: 'Garde brochettes et plats chauds 2 à 3 h. Combustible inclus, installé à la livraison et récupéré après.',
       },
       { id: 'nappe-buffet', nom: 'Nappe papier buffet', prix: 5, unite: 'pièce' },
+      {
+        id: 'decoration-buffet',
+        nom: 'Décoration du buffet',
+        prix: 4,
+        unite: 'par pers.',
+        description: 'Nappes, présentoirs, compositions florales et fruits de décoration',
+      },
+      {
+        id: 'service-serveur',
+        nom: 'Serveur sur place',
+        prix: 33.6,
+        unite: 'heure',
+        description: '1 serveur pour 15 invités, 4 h minimum',
+      },
     ],
   },
 ];

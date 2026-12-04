@@ -17,6 +17,7 @@ export const ALLERGENES: Record<string, Allergene[]> = {
   moutabel: ['Lait', 'Sésame'],
   taboule: ['Gluten'],
   'salade-fattouche': ['Gluten'],
+  'omek-houria': [], // carottes, harissa, carvi, ail (confirmé déc. 2026)
   'falafel-entree': [],
   'shawarma-viande': ['Gluten', 'Lait', 'Sésame'],
   'shawarma-poulet': ['Gluten', 'Lait', 'Sésame'],

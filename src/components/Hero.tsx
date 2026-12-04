@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { ASSETS, CONTACT } from '../data/config';
+import Carrousel3D from './Carrousel3D';
 import TastingButton from './TastingButton';
 
 const LIGNES = ['Le traiteur', 'libano-tunisien', 'de vos réunions'];
@@ -87,28 +88,14 @@ export default function Hero() {
           </motion.div>
         </div>
 
-        {/* Arche */}
-        <motion.figure
-          className="relative mx-auto w-full max-w-[440px]"
-          initial={{ clipPath: 'inset(100% -24px -24px -24px)' }}
-          animate={{ clipPath: 'inset(-24px -24px -24px -24px)' }}
-          transition={{ delay: 0.3, duration: 1.1, ease: [0.65, 0, 0.35, 1] }}
+        {/* Carrousel 3D des plats */}
+        <motion.div
+          initial={{ opacity: 0, y: 40 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3, duration: 1.1, ease: EASE }}
         >
-          <div className="overflow-hidden rounded-t-full rounded-b-3xl bg-ink-800 shadow-[0_0_0_10px_#1c1814,0_0_0_12px_#e8590c]">
-            <motion.img
-              src="/plateaux/shawarma.jpg"
-              alt="Plateau Shawarma Medina Fusion"
-              className="aspect-[4/5] w-full object-cover"
-              initial={{ scale: 1.15 }}
-              animate={{ scale: 1 }}
-              transition={{ delay: 0.3, duration: 1.6, ease: EASE }}
-              onError={(e) => (e.currentTarget.style.visibility = 'hidden')}
-            />
-          </div>
-          <figcaption className="absolute -bottom-5 left-1/2 w-max -translate-x-1/2 rounded-full bg-gold px-5 py-2 text-sm font-bold text-white shadow-lg">
-            Plateau Shawarma, 15,90 € HT
-          </figcaption>
-        </motion.figure>
+          <Carrousel3D />
+        </motion.div>
       </div>
     </header>
   );

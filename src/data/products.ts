@@ -38,6 +38,7 @@ export const CATEGORIES: ProductCategory[] = [
       { ...froide('salade-chenklich', 'Salade chenklich'), image: '/produits/salade-chenklich.jpg' },
       { ...froide('salade-tunisienne', 'Salade tunisienne'), image: '/produits/salade-tunisienne.jpg' },
       { ...froide('salade-mechouia', 'Salade mechouia'), image: '/produits/salade-mechouia.jpg' },
+      { ...froide('omek-houria', 'Omek houria (carottes épicées)'), image: '/produits/omek-houria.jpg' },
       { ...froide('salade-fattouche', 'Salade fattouche'), image: '/produits/salade-fattouche.jpg' },
       { ...froide('feuille-de-vigne', 'Feuille de vigne'), image: '/produits/feuille-de-vigne.jpg' },
       { ...froide('poivrons-farcis', 'Poivrons farcis au fromage'), image: '/produits/poivrons-farcis.jpg' },

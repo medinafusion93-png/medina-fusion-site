@@ -12,6 +12,7 @@ import NoelBar from './components/NoelBar';
 import OfferBar from './components/OfferBar';
 import OrderForm from './components/OrderForm';
 import Reassurance from './components/Reassurance';
+import Realisations from './components/Realisations';
 import ProductSection from './components/ProductSection';
 import StatusNotice from './components/StatusNotice';
 import WhatsAppFab from './components/WhatsAppFab';
@@ -41,6 +42,7 @@ export default function App() {
           <ProductSection key={cat.id} category={cat} />
         ))}
         <FormulesSection />
+        <Realisations />
         <Reassurance />
         <OrderForm />
         <FaqSection />

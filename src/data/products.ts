@@ -250,7 +250,7 @@ export const FORMULES: Formule[] = [
     prix: 25,
     prixBarre: 30,
     minPersonnes: 10,
-    contenu: ['Chauffe-plat offert dès 30 pers.'],
+    contenu: ['Entrées froides : houmous, moutabel, taboulé…', 'Entrées chaudes : samoussas, fatayers, falafels…', 'Brochettes poulet & kefta', 'Chauffe-plat offert dès 30 pers.'],
   },
   {
     id: 'buffet-standard',
@@ -259,7 +259,7 @@ export const FORMULES: Formule[] = [
     prix: 35,
     prixBarre: 42,
     minPersonnes: 10,
-    contenu: ['Jus artisanal offert', 'Chauffe-plat offert dès 30 pers.'],
+    contenu: ['Entrées froides : houmous, moutabel, taboulé…', 'Entrées chaudes : samoussas, fatayers, falafels…', 'Brochettes poulet & kefta', 'Citronnade maison ou jus artisanal', 'Dessert', 'Chauffe-plat offert dès 30 pers.'],
     badge: '★ MEILLEURE AFFAIRE',
     highlight: true,
   },
@@ -270,7 +270,7 @@ export const FORMULES: Formule[] = [
     prix: 45,
     prixBarre: 58,
     minPersonnes: 15,
-    contenu: ['Boissons offertes', 'Pâtisseries offertes', 'Chauffe-plat offert dès 30 pers.'],
+    contenu: ['Entrées froides : houmous, moutabel, taboulé…', 'Entrées chaudes : samoussas, fatayers, falafels…', 'Brochettes poulet & kefta', 'Boissons : citronnade, jus de saison, eaux', 'Dessert + pâtisseries orientales', 'Chauffe-plat offert dès 30 pers.'],
   },
 ];
 

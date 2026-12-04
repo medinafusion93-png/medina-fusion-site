@@ -161,7 +161,19 @@ function MenuCard({ m, personnes, onChoisir }: { m: ExpressMenu; personnes: numb
       </div>
       <div className="flex flex-1 flex-col px-5 pb-5">
         <p className="text-sm leading-relaxed text-neutral-300">{m.description}</p>
-        {m.lignes.length > 1 && (
+        {m.contenu && (
+          <ul className="mt-3 space-y-1.5 text-sm text-neutral-200">
+            {m.contenu.map((c) => (
+              <li key={c} className="flex gap-2">
+                <span aria-hidden="true" className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-gold/20 text-[10px] font-bold text-gold">
+                  ✓
+                </span>
+                <span>{c}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {!m.contenu && m.lignes.length > 1 && (
           <ul className="mt-3 space-y-1 text-sm text-neutral-400">
             {m.lignes.map((l) => (
               <li key={l.id} className="flex gap-2">

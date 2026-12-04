@@ -224,7 +224,7 @@ const RECIPES: Recipe[] = [
   {
     key: 'buffet-classique',
     titre: 'Buffet Classique',
-    description: 'Notre buffet libano-tunisien à partager, livré prêt à servir',
+    description: 'Entrées froides, entrées chaudes et brochettes, à partager',
     moments: ['evenement', 'dejeuner'],
     min: 10,
     build: ({ n }) => [{ id: 'buffet-classique', quantite: n }],
@@ -232,7 +232,7 @@ const RECIPES: Recipe[] = [
   {
     key: 'buffet-standard',
     titre: 'Buffet Standard',
-    description: 'Buffet à partager, jus artisanal offert',
+    description: 'Le Classique + citronnade maison et dessert',
     moments: ['evenement', 'dejeuner'],
     min: 10,
     build: ({ n }) => [{ id: 'buffet-standard', quantite: n }],
@@ -240,7 +240,7 @@ const RECIPES: Recipe[] = [
   {
     key: 'buffet-prestige',
     titre: 'Buffet Prestige',
-    description: 'Notre offre haut de gamme — boissons et pâtisseries offertes',
+    description: 'Le Standard + boissons et pâtisseries orientales',
     moments: ['evenement'],
     min: 15,
     build: ({ n }) => [{ id: 'buffet-prestige', quantite: n }],

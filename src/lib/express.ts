@@ -1,4 +1,4 @@
-import { MENUS_FETES, menusFetesActifs } from '../data/products';
+import { FORMULES, MENUS_FETES, menusFetesActifs } from '../data/products';
 import { round2 } from './format';
 import { candidates, type Moment, type ProposalLine } from './simulator';
 
@@ -48,6 +48,8 @@ export interface ExpressMenu {
   totalHT: number;
   parPersonne: number;
   recommande: boolean;
+  /** Ce qui est inclus (buffets et menus de fêtes), affiché en liste à cocher */
+  contenu?: string[];
 }
 
 /** Menus proposés par occasion, dans l’ordre d’affichage ; le recommandé est mis en avant */
@@ -68,7 +70,8 @@ export function menusExpress(occasion: Occasion, personnes: number, vege = 0): E
     menus = MENUS_FETES.filter((f) => n >= (f.minPersonnes ?? 1)).map((f) => ({
       key: f.id,
       titre: f.nom,
-      description: f.contenu.join(' · '),
+      description: `Menu complet, dès ${f.minPersonnes ?? 1} personnes`,
+      contenu: f.contenu,
       lignes: [{ id: f.id, quantite: n }],
       totalHT: round2(f.prix * n),
       parPersonne: f.prix,
@@ -80,7 +83,11 @@ export function menusExpress(occasion: Occasion, personnes: number, vege = 0): E
     menus = def.cles
       .map((k) => dispo.find((c) => c.key === k))
       .filter((m): m is NonNullable<typeof m> => !!m)
-      .slice(0, 3);
+      .slice(0, 3)
+      .map((m) => {
+        const formule = FORMULES.find((f) => f.id === m.key);
+        return formule ? { ...m, contenu: formule.contenu } : m;
+      });
     recommande = def.recommande;
   }
 

@@ -154,7 +154,7 @@ function MenuCard({ m, personnes, onChoisir }: { m: ExpressMenu; personnes: numb
         <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/30 to-transparent" />
         {m.recommande && (
           <span className="absolute left-4 top-4 rounded-full bg-gold px-3 py-1 text-xs font-bold uppercase tracking-wide text-white shadow-lg">
-            Le plus choisi
+            Recommandé
           </span>
         )}
         <h4 className="absolute bottom-3 left-5 right-5 font-display text-3xl font-extrabold leading-none text-white">{m.titre}</h4>

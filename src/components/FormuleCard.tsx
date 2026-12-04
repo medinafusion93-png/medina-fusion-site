@@ -33,6 +33,9 @@ export default function FormuleCard({ formule }: { formule: Formule }) {
           </s>
         ) : null}
       </div>
+      {formule.lancement && (
+        <span className="mt-2 self-start rounded-full bg-gold/15 px-2.5 py-0.5 text-xs font-semibold text-gold-light">Offre de lancement</span>
+      )}
       {economie > 0 && (
         <p className="mt-1 text-sm font-semibold text-emerald-400">
           Vous économisez {formatPrice(economie)} par personne

@@ -50,6 +50,8 @@ export interface Formule {
   prix: number;
   /** Prix barré (optionnel : sans lui, pas d'affichage d'économie) */
   prixBarre?: number;
+  /** Affiche la mention « Offre de lancement » */
+  lancement?: boolean;
   minPersonnes: number;
   contenu: string[];
   badge?: string;

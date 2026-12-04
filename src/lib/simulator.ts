@@ -224,7 +224,7 @@ const RECIPES: Recipe[] = [
   {
     key: 'buffet-classique',
     titre: 'Buffet Classique',
-    description: 'Entrées froides, entrées chaudes et brochettes, à partager',
+    description: 'Entrées froides et chaudes, brochettes, batata harra et pain',
     moments: ['evenement', 'dejeuner'],
     min: 10,
     build: ({ n }) => [{ id: 'buffet-classique', quantite: n }],

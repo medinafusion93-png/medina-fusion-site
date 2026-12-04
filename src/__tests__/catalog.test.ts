@@ -52,12 +52,12 @@ describe('catalogue', () => {
     expect(prix('eau-gazeuse')).toBe(2.5);
     expect(prix('kit-couverts')).toBe(1);
     expect(prix('chauffe-plat')).toBe(25);
-    expect(FORMULES.map((f) => [f.prix, f.prixBarre, f.minPersonnes])).toEqual([
-      [7.9, 11, 6],
-      [15, 19, 8],
-      [25, 30, 10],
-      [35, 42, 10],
-      [45, 58, 15],
+    expect(FORMULES.map((f) => [f.prix, f.lancement, f.minPersonnes])).toEqual([
+      [7.9, true, 6],
+      [15, true, 8],
+      [25, true, 10],
+      [35, true, 10],
+      [45, true, 15],
     ]);
     expect(MENUS_FETES.map((f) => [f.prix, f.minPersonnes])).toEqual([
       [29, 6],

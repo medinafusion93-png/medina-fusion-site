@@ -13,15 +13,32 @@ export interface OccasionDef {
   id: Occasion;
   label: string;
   sousTitre: string;
-  icon: string;
+  image: string;
 }
 
 export const OCCASIONS = (now = new Date()): OccasionDef[] => [
-  ...(menusFetesActifs(now) ? [{ id: 'fetes' as const, label: 'Repas de fin d’année', sousTitre: 'Menus de fêtes', icon: '🎄' }] : []),
-  { id: 'dejeuner', label: 'Déjeuner / réunion', sousTitre: 'Plateaux repas individuels', icon: '🍱' },
-  { id: 'seminaire', label: 'Séminaire / événement', sousTitre: 'Buffets à partager', icon: '🎉' },
-  { id: 'petit-dej', label: 'Petit-déjeuner', sousTitre: 'Accueil, brunch', icon: '☕' },
+  ...(menusFetesActifs(now)
+    ? [{ id: 'fetes' as const, label: 'Fin d’année', sousTitre: 'Menus de fêtes', image: '/realisations/plateau-patisseries.jpg' }]
+    : []),
+  { id: 'dejeuner', label: 'Déjeuner', sousTitre: 'Plateaux repas', image: '/realisations/plateaux-repas.jpg' },
+  { id: 'seminaire', label: 'Séminaire', sousTitre: 'Buffets à partager', image: '/realisations/buffet-entreprise.jpg' },
+  { id: 'petit-dej', label: 'Petit-déjeuner', sousTitre: 'Accueil & brunch', image: '/realisations/plateau-fruits.jpg' },
 ];
+
+/** Photo affichée sur chaque menu proposé (absente = dégradé de repli) */
+export const IMAGE_MENU: Record<string, string> = {
+  'formule-sandwich': '/produits/sandwich.jpg',
+  'plateau-shawarma': '/plateaux/shawarma.jpg',
+  'plateau-signature': '/realisations/plateaux-repas.jpg',
+  'buffet-classique': '/realisations/buffet-entreprise.jpg',
+  'buffet-standard': '/realisations/plateaux-repas.jpg',
+  'buffet-prestige': '/realisations/mignardises.jpg',
+  cocktail: '/produits/samoussa-viande.jpg',
+  'petit-dej-plus': '/produits/salade-de-fruits.jpg',
+  brunch: '/realisations/plateau-fruits.jpg',
+  'menu-fetes-medina': '/produits/sfiha-viande.jpg',
+  'menu-reveillon-prestige': '/realisations/plateau-patisseries.jpg',
+};
 
 export interface ExpressMenu {
   key: string;

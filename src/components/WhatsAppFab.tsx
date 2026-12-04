@@ -1,11 +1,13 @@
 import { CONTACT } from '../data/config';
 import { useCart } from '../hooks/useCart';
+import { useExpressVisible } from '../hooks/useExpressVisible';
 import Icon from './Icon';
 
 /** Bouton WhatsApp flottant (masqué quand la barre panier est visible, qui a déjà son bouton WhatsApp) */
 export default function WhatsAppFab() {
   const { count } = useCart();
-  if (count > 0) return null;
+  const enCommande = useExpressVisible();
+  if (count > 0 || enCommande) return null;
   const text = encodeURIComponent('Bonjour Medina Fusion, je souhaite des informations pour une commande traiteur.');
   return (
     <a
@@ -19,3 +21,4 @@ export default function WhatsAppFab() {
     </a>
   );
 }
+

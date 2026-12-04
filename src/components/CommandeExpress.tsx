@@ -1,64 +1,94 @@
+import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CONTACT, TVA_RATE } from '../data/config';
 import { ORDERABLES } from '../data/products';
 import { useCart } from '../hooks/useCart';
-import { menusExpress, OCCASIONS, type ExpressMenu, type Occasion } from '../lib/express';
+import { IMAGE_MENU, menusExpress, OCCASIONS, type ExpressMenu, type Occasion } from '../lib/express';
 import { formatPrice, round2 } from '../lib/format';
 import { dateMinISO } from '../lib/validation';
 import { Field } from './OrderForm';
+import SafeImage from './SafeImage';
 
 const FORM = { id: 'express-form', prefix: 'express-' };
 const MIN = CONTACT.minPersonnesLivraison;
 const MAX = 500;
 const clampInt = (v: number) => (Number.isFinite(v) ? Math.min(MAX, Math.max(MIN, Math.round(v))) : MIN);
 
-function Etape({ n, titre, actif, fait }: { n: number; titre: string; actif: boolean; fait: boolean }) {
+const ETAPES = ['Événement', 'Menu', 'Livraison'] as const;
+const PERSONNES_RAPIDES = [10, 20, 30, 50];
+
+function Progression({ etape }: { etape: 1 | 2 | 3 }) {
   return (
-    <li className={`flex items-center gap-2 ${actif ? 'text-white' : fait ? 'text-gold-light' : 'text-neutral-500'}`}>
-      <span
-        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
-          actif ? 'bg-gold text-white' : fait ? 'bg-gold/20 text-gold-light' : 'border border-white/20'
-        }`}
-      >
-        {fait ? '✓' : n}
-      </span>
-      <span className="hidden text-sm font-semibold sm:inline">{titre}</span>
-    </li>
+    <div className="mt-5" aria-label={`Étape ${etape} sur 3 : ${ETAPES[etape - 1]}`}>
+      <div className="grid grid-cols-3 gap-1.5">
+        {ETAPES.map((nom, i) => (
+          <div key={nom}>
+            <div className="h-1 overflow-hidden rounded-full bg-white/10">
+              <motion.div
+                className="h-full rounded-full bg-gold"
+                initial={false}
+                animate={{ width: i < etape ? '100%' : '0%' }}
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              />
+            </div>
+            <p className={`mt-2 text-xs font-semibold uppercase tracking-wider ${i < etape ? 'text-gold-light' : 'text-neutral-500'}`}>
+              {nom}
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
 function MenuCard({ m, personnes, onChoisir }: { m: ExpressMenu; personnes: number; onChoisir: () => void }) {
   return (
     <li
-      className={`relative flex flex-col rounded-2xl border p-5 ${
-        m.recommande ? 'border-gold bg-gradient-to-b from-gold/10 to-ink-800 shadow-xl shadow-gold/10' : 'border-white/10 bg-ink-800'
-      }`}
+      className={`group relative flex flex-col overflow-hidden rounded-3xl border transition ${
+        m.recommande ? 'border-gold shadow-2xl shadow-gold/15' : 'border-white/10 hover:border-white/25'
+      } bg-ink`}
     >
-      {m.recommande && (
-        <span className="absolute -top-3 left-5 rounded-full bg-gold px-3 py-1 text-xs font-bold text-white">★ Le plus choisi</span>
-      )}
-      <h4 className="font-display text-3xl font-extrabold leading-none text-white">{m.titre}</h4>
-      <p className="mt-2 flex-1 text-sm leading-relaxed text-neutral-300">{m.description}</p>
-      <ul className="mt-3 space-y-0.5 text-xs text-neutral-400">
-        {m.lignes.length > 1 &&
-          m.lignes.map((l) => (
-            <li key={l.id}>
-              {l.quantite} × {ORDERABLES.get(l.id)?.nom}
-            </li>
-          ))}
-      </ul>
-      <div className="mt-4 border-t border-white/10 pt-4">
-        <p className="text-sm text-neutral-300">Total pour {personnes} personnes</p>
-        <p className="text-3xl font-extrabold text-gold">
-          {formatPrice(m.totalHT)} <span className="text-base font-semibold text-neutral-300">HT</span>
-        </p>
-        <p className="text-sm text-neutral-400">
-          soit {formatPrice(m.parPersonne)} HT / pers. · {formatPrice(round2(m.totalHT * (1 + TVA_RATE)))} TTC
-        </p>
+      <div className="relative h-40 overflow-hidden">
+        <SafeImage src={IMAGE_MENU[m.key]} alt="" className="h-full w-full transition duration-700 group-hover:scale-105" />
+        <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/30 to-transparent" />
+        {m.recommande && (
+          <span className="absolute left-4 top-4 rounded-full bg-gold px-3 py-1 text-xs font-bold uppercase tracking-wide text-white shadow-lg">
+            Le plus choisi
+          </span>
+        )}
+        <h4 className="absolute bottom-3 left-5 right-5 font-display text-3xl font-extrabold leading-none text-white">{m.titre}</h4>
       </div>
-      <button type="button" onClick={onChoisir} className={`${m.recommande ? 'btn-gold' : 'btn-outline'} mt-4 w-full`}>
-        Choisir ce menu
-      </button>
+      <div className="flex flex-1 flex-col px-5 pb-5">
+        <p className="text-sm leading-relaxed text-neutral-300">{m.description}</p>
+        {m.lignes.length > 1 && (
+          <ul className="mt-3 space-y-1 text-sm text-neutral-400">
+            {m.lignes.map((l) => (
+              <li key={l.id} className="flex gap-2">
+                <span className="w-8 shrink-0 text-right font-semibold text-gold-light">{l.quantite}×</span>
+                <span>{ORDERABLES.get(l.id)?.nom}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="mt-auto pt-5">
+          <div className="flex items-end justify-between gap-3 border-t border-white/10 pt-4">
+            <div>
+              <p className="text-xs uppercase tracking-wider text-neutral-400">{personnes} personnes</p>
+              <p className="text-3xl font-extrabold leading-tight text-white">
+                {formatPrice(m.totalHT)}
+                <span className="ml-1 text-sm font-semibold text-neutral-400">HT</span>
+              </p>
+            </div>
+            <p className="pb-1 text-right text-sm text-neutral-400">
+              <span className="block font-semibold text-gold-light">{formatPrice(m.parPersonne)} / pers.</span>
+              {formatPrice(round2(m.totalHT * (1 + TVA_RATE)))} TTC
+            </p>
+          </div>
+          <button type="button" onClick={onChoisir} className={`${m.recommande ? 'btn-gold' : 'btn-outline'} mt-4 w-full py-3.5`}>
+            Choisir ce menu
+          </button>
+        </div>
+      </div>
     </li>
   );
 }
@@ -97,55 +127,82 @@ export default function CommandeExpress() {
   };
 
   const btnNb =
-    'flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/20 text-2xl font-bold transition hover:border-gold hover:text-gold disabled:opacity-30';
+    'flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-2xl font-bold text-neutral-200 transition hover:bg-white/10 hover:text-gold disabled:opacity-30';
 
   return (
     <section id="express" ref={haut} aria-labelledby="express-titre" className="scroll-mt-4">
-      <div className="rounded-3xl border border-gold/30 bg-ink-800 p-5 shadow-2xl shadow-black/30 sm:p-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-widest text-gold">Commande en 1 minute</p>
-            <h2 id="express-titre" className="section-title mt-1">
-              {etape === 1 && 'Votre événement'}
-              {etape === 2 && 'Votre menu'}
-              {etape === 3 && 'Livraison'}
-            </h2>
-          </div>
-          <ol className="flex items-center gap-3 sm:gap-5" aria-label="Étapes">
-            <Etape n={1} titre="Événement" actif={etape === 1} fait={etape > 1} />
-            <Etape n={2} titre="Menu" actif={etape === 2} fait={etape > 2} />
-            <Etape n={3} titre="Livraison" actif={etape === 3} fait={false} />
-          </ol>
+      <div className="relative overflow-hidden rounded-[28px] border border-white/10 bg-gradient-to-b from-ink-700 to-ink-800 p-5 shadow-2xl shadow-black/40 sm:p-8">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-gold/15 blur-3xl" />
+        <div className="relative">
+          <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-gold">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-gold opacity-60 motion-reduce:hidden" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-gold" />
+            </span>
+            Commande en 1 minute
+          </p>
+          <h2 id="express-titre" className="mt-2 font-display text-4xl font-extrabold leading-none text-white sm:text-5xl">
+            {etape === 1 && 'Votre événement'}
+            {etape === 2 && 'Votre menu'}
+            {etape === 3 && 'Livraison'}
+          </h2>
+          <Progression etape={etape} />
         </div>
 
+        <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={etape}
+          className="relative"
+          initial={{ opacity: 0, x: 24 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -24 }}
+          transition={{ duration: 0.25, ease: 'easeOut' }}
+        >
         {/* Étape 1 */}
         {etape === 1 && (
-          <div className="mt-6 space-y-6">
+          <div className="mt-7 space-y-7">
             <fieldset>
               <legend className="mb-3 text-base font-semibold text-neutral-100">C’est pour quelle occasion ?</legend>
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                {occasions.map((o) => (
-                  <label
-                    key={o.id}
-                    className={`flex cursor-pointer flex-col rounded-2xl border p-4 transition ${
-                      occasion === o.id ? 'border-gold bg-gold/10' : 'border-white/10 hover:border-white/30'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="occasion"
-                      value={o.id}
-                      checked={occasion === o.id}
-                      onChange={() => setOccasion(o.id)}
-                      className="sr-only"
-                    />
-                    <span className="text-3xl" aria-hidden="true">
-                      {o.icon}
-                    </span>
-                    <span className="mt-2 font-semibold text-white">{o.label}</span>
-                    <span className="text-sm text-neutral-400">{o.sousTitre}</span>
-                  </label>
-                ))}
+                {occasions.map((o) => {
+                  const actif = occasion === o.id;
+                  return (
+                    <label
+                      key={o.id}
+                      className={`group relative block aspect-[4/3] cursor-pointer overflow-hidden rounded-2xl ring-2 ring-offset-2 ring-offset-ink-800 transition has-[:focus-visible]:ring-gold-light sm:aspect-[5/4] ${
+                        actif ? 'ring-gold' : 'ring-transparent'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="occasion"
+                        value={o.id}
+                        checked={actif}
+                        onChange={() => setOccasion(o.id)}
+                        className="sr-only"
+                      />
+                      <img
+                        src={o.image}
+                        alt=""
+                        loading="lazy"
+                        className={`absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105 ${actif ? '' : 'opacity-70 saturate-[0.8]'}`}
+                      />
+                      <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
+                      <span
+                        className={`absolute right-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded-full border-2 text-xs font-bold transition ${
+                          actif ? 'border-gold bg-gold text-white' : 'border-white/70 bg-black/20 text-transparent'
+                        }`}
+                        aria-hidden="true"
+                      >
+                        ✓
+                      </span>
+                      <span className="absolute inset-x-3 bottom-2.5">
+                        <span className="block font-display text-2xl font-extrabold leading-none text-white">{o.label}</span>
+                        <span className="mt-0.5 block text-xs font-medium text-neutral-200">{o.sousTitre}</span>
+                      </span>
+                    </label>
+                  );
+                })}
               </div>
             </fieldset>
 
@@ -153,48 +210,67 @@ export default function CommandeExpress() {
               <label htmlFor="express-personnes" className="mb-3 block text-base font-semibold text-neutral-100">
                 Combien de personnes ?
               </label>
-              <div className="flex items-center gap-3">
-                <button type="button" className={btnNb} onClick={() => setPersonnes((p) => clampInt(p - 1))} disabled={personnes <= MIN} aria-label="Une personne de moins">
-                  −
-                </button>
-                <input
-                  id="express-personnes"
-                  type="number"
-                  inputMode="numeric"
-                  min={MIN}
-                  max={MAX}
-                  value={personnes}
-                  onChange={(e) => setPersonnes(clampInt(Number(e.target.value)))}
-                  className="w-24 rounded-xl border border-white/15 bg-ink py-2.5 text-center text-2xl font-bold text-white focus:border-gold focus:outline-none"
-                />
-                <button type="button" className={btnNb} onClick={() => setPersonnes((p) => clampInt(p + 1))} disabled={personnes >= MAX} aria-label="Une personne de plus">
-                  +
-                </button>
-                <span className="text-sm text-neutral-400">dès {MIN} pers.</span>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center rounded-full border border-white/15 bg-ink p-1">
+                  <button type="button" className={btnNb} onClick={() => setPersonnes((p) => clampInt(p - 1))} disabled={personnes <= MIN} aria-label="Une personne de moins">
+                    −
+                  </button>
+                  <input
+                    id="express-personnes"
+                    type="number"
+                    inputMode="numeric"
+                    min={MIN}
+                    max={MAX}
+                    value={personnes}
+                    onChange={(e) => setPersonnes(clampInt(Number(e.target.value)))}
+                    className="w-16 bg-transparent text-center text-2xl font-bold text-white focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                  />
+                  <button type="button" className={btnNb} onClick={() => setPersonnes((p) => clampInt(p + 1))} disabled={personnes >= MAX} aria-label="Une personne de plus">
+                    +
+                  </button>
+                </div>
+                <div className="flex gap-2">
+                  {PERSONNES_RAPIDES.map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      onClick={() => setPersonnes(n)}
+                      aria-pressed={personnes === n}
+                      className={`h-10 rounded-full px-3.5 text-sm font-semibold transition ${
+                        personnes === n ? 'bg-gold text-white' : 'border border-white/15 text-neutral-300 hover:border-gold'
+                      }`}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                </div>
               </div>
+              <p className="mt-2 text-sm text-neutral-400">Livraison dès {MIN} personnes.</p>
             </div>
 
-            <button type="button" onClick={() => aller(2)} className="btn-gold w-full py-4 text-lg sm:w-auto sm:px-10">
-              Voir les menus proposés →
+            <button type="button" onClick={() => aller(2)} className="btn-gold w-full py-4 text-lg sm:w-auto sm:px-12">
+              Voir les menus proposés
+              <span aria-hidden="true" className="ml-2">→</span>
             </button>
           </div>
         )}
 
         {/* Étape 2 */}
         {etape === 2 && (
-          <div className="mt-6">
-            <p className="text-neutral-300">
-              {occasions.find((o) => o.id === occasion)?.label} pour <strong className="text-white">{personnes} personnes</strong>.{' '}
-              <button type="button" onClick={() => aller(1)} className="font-semibold text-gold underline underline-offset-2">
+          <div className="mt-7">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="rounded-full bg-white/10 px-3 py-1.5 font-semibold text-white">{occasions.find((o) => o.id === occasion)?.label}</span>
+              <span className="rounded-full bg-white/10 px-3 py-1.5 font-semibold text-white">{personnes} personnes</span>
+              <button type="button" onClick={() => aller(1)} className="px-2 font-semibold text-gold underline underline-offset-4">
                 Modifier
               </button>
-            </p>
+            </div>
             {menus.length === 0 ? (
               <p className="mt-6 rounded-2xl border border-white/10 p-5 text-neutral-200">
                 Pas de menu prêt pour ce nombre de personnes. Composez votre commande sur la carte ou contactez-nous.
               </p>
             ) : (
-              <ul className="mt-8 grid gap-5 md:grid-cols-3">
+              <ul className="mt-6 grid gap-5 md:grid-cols-3">
                 {menus.map((m) => (
                   <MenuCard key={m.key} m={m} personnes={personnes} onChoisir={() => choisir(m)} />
                 ))}
@@ -218,20 +294,23 @@ export default function CommandeExpress() {
           <form
             id={FORM.id}
             noValidate
-            className="mt-6"
+            className="mt-7"
             onSubmit={(e) => {
               e.preventDefault();
               void submit('commande', FORM);
             }}
           >
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold/40 bg-gold/10 p-4">
-              <div>
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-ink p-3 pr-4">
+              <div className="flex items-center gap-3">
+                <SafeImage src={choisi ? IMAGE_MENU[choisi.key] : undefined} alt="" className="h-14 w-14 shrink-0 rounded-xl" />
+                <div>
                 <p className="font-semibold text-white">
                   {choisi?.titre ?? 'Votre commande'} · {personnes} pers.
                 </p>
                 <p className="text-sm text-neutral-300">
                   <strong className="text-gold-light">{formatPrice(total)} HT</strong> · {formatPrice(ttc)} TTC
                 </p>
+                </div>
               </div>
               <div className="flex gap-4 text-sm font-semibold">
                 <button type="button" onClick={() => aller(2)} className="text-gold underline underline-offset-2">
@@ -243,12 +322,12 @@ export default function CommandeExpress() {
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
               <Field idPrefix={FORM.prefix} name="entreprise" label="Entreprise" required autoComplete="organization" />
               <Field idPrefix={FORM.prefix} name="contact" label="Votre nom" required autoComplete="name" placeholder="Prénom Nom" />
               <Field idPrefix={FORM.prefix} name="tel" label="Téléphone" type="tel" required autoComplete="tel" placeholder="06 12 34 56 78" />
               <Field idPrefix={FORM.prefix} name="email" label="Email" type="email" required autoComplete="email" />
-              <div className="grid grid-cols-[1.4fr_1fr] gap-3">
+              <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-3 [&_input]:min-w-0">
                 <Field idPrefix={FORM.prefix} name="date" label="Date" type="date" required min={dateMinISO()} />
                 <Field idPrefix={FORM.prefix} name="heure" label="Heure" type="time" required />
               </div>
@@ -268,6 +347,8 @@ export default function CommandeExpress() {
             </p>
           </form>
         )}
+        </motion.div>
+        </AnimatePresence>
       </div>
     </section>
   );

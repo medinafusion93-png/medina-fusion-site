@@ -1,6 +1,7 @@
 import { AnimatePresence, animate, motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { useCart } from '../hooks/useCart';
+import { useExpressVisible } from '../hooks/useExpressVisible';
 import { formatPrice } from '../lib/format';
 import Icon from './Icon';
 
@@ -24,13 +25,15 @@ function AnimatedPrice({ value }: { value: number }) {
 export default function CartBar() {
   const { count, total, ttc, submit, openWhatsApp, status } = useCart();
   const loading = status.state === 'loading' && status.type === 'commande';
+  // La commande express affiche déjà le total et ses propres boutons
+  const masquee = useExpressVisible();
 
   return (
     <>
       {/* Espace réservé pour que la barre ne masque pas le footer */}
       <div aria-hidden="true" className={count > 0 ? 'h-24' : 'h-0'} />
       <AnimatePresence>
-        {count > 0 && (
+        {count > 0 && !masquee && (
           <motion.div
             key="cartbar"
             className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6"

@@ -43,7 +43,7 @@ export interface OrderContextValue {
   status: SubmitStatus;
   resetStatus: () => void;
   /** `form` : formulaire à faire défiler en cas d’erreur (par défaut le formulaire complet) */
-  submit: (type: OrderType, form?: { id: string; prefix: string }) => Promise<void>;
+  submit: (type: OrderType, form?: { id: string; prefix: string }, extra?: { notes?: string }) => Promise<void>;
   openWhatsApp: () => void;
   /** Fenêtre « nom + téléphone » affichée avant WhatsApp si ces infos manquent */
   whatsappGate: boolean;
@@ -141,7 +141,7 @@ export function OrderProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const submit = useCallback(
-    async (type: OrderType, form?: { id: string; prefix: string }) => {
+    async (type: OrderType, form?: { id: string; prefix: string }, extra?: { notes?: string }) => {
       if (status.state === 'loading') return;
       if (type === 'commande' && lines.length === 0) {
         setStatus({ state: 'invalid', message: 'Votre panier est vide : ajoutez au moins un article.' });
@@ -162,7 +162,9 @@ export function OrderProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      const payload = buildPayload(info, type === 'commande' ? lines : [], type === 'commande' ? total : 0, type, lireRef());
+      // Options « sur devis » de la commande express : ajoutées en tête des remarques
+      const infoEnvoi = extra?.notes ? { ...info, notes: [extra.notes, info.notes.trim()].filter(Boolean).join(' | ') } : info;
+      const payload = buildPayload(infoEnvoi, type === 'commande' ? lines : [], type === 'commande' ? total : 0, type, lireRef());
       setStatus({ state: 'loading', type });
       // Espace admin : en parallèle, sans jamais bloquer ni retarder le client
       void enregistrerDemande(payload);

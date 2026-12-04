@@ -9,6 +9,7 @@ import { dateMinISO } from '../lib/validation';
 import type { CustomerInfo } from '../types';
 import { Field } from './OrderForm';
 import AdresseAuto from './AdresseAuto';
+import OptionsService, { noteOptionsDevis, SERVEUR_HEURES_MIN, type OptionsDevis } from './OptionsService';
 import SafeImage from './SafeImage';
 
 const FORM = { id: 'express-form', prefix: 'express-' };
@@ -216,6 +217,7 @@ export default function CommandeExpress() {
   const [personnes, setPersonnes] = useState(20);
   const [choisi, setChoisi] = useState<ExpressMenu | null>(null);
   const [vege, setVege] = useState(0);
+  const [devis, setDevis] = useState<OptionsDevis>({ serveur: false, heures: SERVEUR_HEURES_MIN, deco: false });
   const [recap, setRecap] = useState<Recap | null>(null);
   const envoi = useRef<Recap | null>(null);
   const jours = useMemo(() => prochainsJours(dateMinISO(), 6), []);
@@ -243,6 +245,7 @@ export default function CommandeExpress() {
     clearCart();
     addMany(m.lignes);
     setChoisi(m);
+    setDevis({ serveur: false, heures: SERVEUR_HEURES_MIN, deco: false });
     aller(3);
   };
 
@@ -443,7 +446,7 @@ export default function CommandeExpress() {
                 info,
                 image: choisi ? IMAGE_MENU[choisi.key] : undefined,
               };
-              void submit('commande', FORM);
+              void submit('commande', FORM, { notes: noteOptionsDevis(devis, personnes) });
             }}
           >
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-ink p-3 pr-4">
@@ -468,6 +471,9 @@ export default function CommandeExpress() {
               </div>
             </div>
 
+            <OptionsService personnes={personnes} devis={devis} setDevis={setDevis} />
+
+            <p className="mb-4 font-display text-2xl font-extrabold leading-none text-white">Vos coordonnées</p>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
               <Field idPrefix={FORM.prefix} name="entreprise" label="Entreprise" required autoComplete="organization" />
               <Field idPrefix={FORM.prefix} name="contact" label="Votre nom" required autoComplete="name" placeholder="Prénom Nom" />

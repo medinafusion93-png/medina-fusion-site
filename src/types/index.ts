@@ -109,6 +109,6 @@ export interface OrderPayload {
 export type SubmitStatus =
   | { state: 'idle' }
   | { state: 'loading'; type: OrderType }
-  | { state: 'success'; type: OrderType }
+  | { state: 'success'; type: OrderType; /** 'express' : la commande express affiche son propre écran de remerciement */ source?: 'express' }
   | { state: 'fallback'; type: OrderType }
   | { state: 'invalid'; message: string };

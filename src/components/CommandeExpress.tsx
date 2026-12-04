@@ -3,10 +3,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CONTACT, TVA_RATE } from '../data/config';
 import { ORDERABLES } from '../data/products';
 import { useCart } from '../hooks/useCart';
-import { IMAGE_MENU, menusExpress, OCCASIONS, type ExpressMenu, type Occasion } from '../lib/express';
+import { CRENEAUX, fichierAgenda, IMAGE_MENU, menusExpress, OCCASIONS, prochainsJours, type ExpressMenu, type Occasion } from '../lib/express';
 import { formatPrice, round2 } from '../lib/format';
 import { dateMinISO } from '../lib/validation';
+import type { CustomerInfo } from '../types';
 import { Field } from './OrderForm';
+import AdresseAuto from './AdresseAuto';
 import SafeImage from './SafeImage';
 
 const FORM = { id: 'express-form', prefix: 'express-' };
@@ -17,9 +19,11 @@ const clampInt = (v: number) => (Number.isFinite(v) ? Math.min(MAX, Math.max(MIN
 const ETAPES = ['Événement', 'Menu', 'Livraison'] as const;
 const PERSONNES_RAPIDES = [10, 20, 30, 50];
 
-function Progression({ etape }: { etape: 1 | 2 | 3 }) {
+type Etape = 1 | 2 | 3 | 4;
+
+function Progression({ etape }: { etape: Etape }) {
   return (
-    <div className="mt-5" aria-label={`Étape ${etape} sur 3 : ${ETAPES[etape - 1]}`}>
+    <div className="mt-5" aria-label={etape === 4 ? 'Commande envoyée' : `Étape ${etape} sur 3 : ${ETAPES[etape - 1]}`}>
       <div className="grid grid-cols-3 gap-1.5">
         {ETAPES.map((nom, i) => (
           <div key={nom}>
@@ -39,6 +43,103 @@ function Progression({ etape }: { etape: 1 | 2 | 3 }) {
       </div>
     </div>
   );
+}
+
+/** Choix en un clic (dates, heures) + « Autre » pour une saisie libre */
+function ChoixRapide({
+  champ,
+  label,
+  options,
+  autre,
+}: {
+  champ: 'date' | 'heure';
+  label: string;
+  options: { valeur: string; haut?: string; bas: string }[];
+  autre: { type: 'date' | 'time'; min?: string };
+}) {
+  const { info, setField, errors } = useCart();
+  const valeur = info[champ];
+  const [libre, setLibre] = useState(!!valeur && !options.some((o) => o.valeur === valeur));
+  const error = errors[champ];
+  const id = `express-${champ}`;
+  const chip = (on: boolean) =>
+    `flex shrink-0 flex-col items-center justify-center rounded-2xl border px-3.5 py-2 text-sm font-semibold leading-tight transition ${
+      on ? 'border-gold bg-gold text-white' : 'border-white/15 text-neutral-200 hover:border-gold'
+    }`;
+
+  return (
+    <div role="group" aria-labelledby={`${id}-label`} className="min-w-0">
+      <p id={`${id}-label`} className="mb-2 text-sm font-medium text-neutral-200">
+        {label}
+        <span className="text-gold" aria-hidden="true">
+          {' '}
+          *
+        </span>
+      </p>
+      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+        {options.map((o, i) => (
+          <button
+            key={o.valeur}
+            id={i === 0 ? id : undefined}
+            type="button"
+            aria-pressed={!libre && valeur === o.valeur}
+            onClick={() => {
+              setLibre(false);
+              setField(champ, o.valeur);
+            }}
+            className={chip(!libre && valeur === o.valeur)}
+          >
+            {o.haut && <span className="text-[11px] font-medium uppercase opacity-80">{o.haut}</span>}
+            <span>{o.bas}</span>
+          </button>
+        ))}
+        <button type="button" aria-pressed={libre} onClick={() => setLibre(true)} className={chip(libre)}>
+          {autre.type === 'date' && <span className="text-[11px] font-medium uppercase opacity-80">Autre</span>}
+          <span>{autre.type === 'date' ? 'date' : 'Autre'}</span>
+        </button>
+      </div>
+      {libre && (
+        <input
+          type={autre.type}
+          min={autre.min}
+          value={valeur}
+          aria-label={label}
+          onChange={(e) => setField(champ, e.target.value)}
+          className="mt-2 w-full min-w-0 rounded-xl border border-white/15 bg-ink px-4 py-3 text-base text-white [color-scheme:dark] focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold"
+        />
+      )}
+      {error && (
+        <p className="mt-1.5 text-sm text-red-300" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function telechargerAgenda(info: CustomerInfo, titre: string) {
+  const ics = fichierAgenda({
+    titre: `Livraison Medina Fusion Traiteur : ${titre}`,
+    dateISO: info.date,
+    heure: info.heure,
+    adresse: info.adresse,
+    description: `Commande ${titre}. Contact Medina Fusion : ${CONTACT.whatsappAffiche}`,
+  });
+  const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'livraison-medina-fusion.ics';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+interface Recap {
+  titre: string;
+  personnes: number;
+  total: number;
+  ttc: number;
+  info: CustomerInfo;
+  image?: string;
 }
 
 function MenuCard({ m, personnes, onChoisir }: { m: ExpressMenu; personnes: number; onChoisir: () => void }) {
@@ -97,27 +198,34 @@ function MenuCard({ m, personnes, onChoisir }: { m: ExpressMenu; personnes: numb
 export default function CommandeExpress() {
   const { addMany, clearCart, total, ttc, submit, status, openWhatsApp } = useCart();
   const occasions = useMemo(() => OCCASIONS(), []);
-  const [etape, setEtape] = useState<1 | 2 | 3>(1);
+  const { info } = useCart();
+  const [etape, setEtape] = useState<Etape>(1);
   const [occasion, setOccasion] = useState<Occasion>(occasions[0]!.id);
   const [personnes, setPersonnes] = useState(20);
   const [choisi, setChoisi] = useState<ExpressMenu | null>(null);
+  const [vege, setVege] = useState(0);
+  const [recap, setRecap] = useState<Recap | null>(null);
+  const envoi = useRef<Recap | null>(null);
+  const jours = useMemo(() => prochainsJours(dateMinISO(), 6), []);
   const haut = useRef<HTMLElement>(null);
 
-  const menus = useMemo(() => menusExpress(occasion, personnes), [occasion, personnes]);
+  const menus = useMemo(() => menusExpress(occasion, personnes, occasion === 'dejeuner' ? vege : 0), [occasion, personnes, vege]);
   const loading = status.state === 'loading' && status.type === 'commande';
 
   // Commande envoyée : on repart de zéro
   useEffect(() => {
-    if (status.state === 'success') {
-      setEtape(1);
+    if (status.state === 'success' && status.source === 'express' && envoi.current) {
+      setRecap(envoi.current);
+      envoi.current = null;
       setChoisi(null);
+      aller(4);
     }
   }, [status.state]);
 
-  const aller = (e: 1 | 2 | 3) => {
+  function aller(e: Etape) {
     setEtape(e);
     haut.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
+  }
 
   const choisir = (m: ExpressMenu) => {
     clearCart();
@@ -145,6 +253,7 @@ export default function CommandeExpress() {
             {etape === 1 && 'Votre événement'}
             {etape === 2 && 'Votre menu'}
             {etape === 3 && 'Livraison'}
+            {etape === 4 && 'Merci !'}
           </h2>
           <Progression etape={etape} />
         </div>
@@ -265,6 +374,23 @@ export default function CommandeExpress() {
                 Modifier
               </button>
             </div>
+            {occasion === 'dejeuner' && (
+              <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-white/10 bg-ink/60 px-4 py-3">
+                <span className="text-sm font-medium text-neutral-200">Dont végétariens</span>
+                <div className="flex items-center rounded-full border border-white/15 bg-ink p-0.5">
+                  <button type="button" className={btnNb} onClick={() => setVege((v) => Math.max(0, v - 1))} disabled={vege <= 0} aria-label="Un végétarien de moins">
+                    −
+                  </button>
+                  <span className="w-8 text-center text-lg font-bold text-white" aria-live="polite">
+                    {Math.min(vege, personnes)}
+                  </span>
+                  <button type="button" className={btnNb} onClick={() => setVege((v) => Math.min(personnes, v + 1))} disabled={vege >= personnes} aria-label="Un végétarien de plus">
+                    +
+                  </button>
+                </div>
+                <span className="text-xs text-neutral-400">Assiettes végétariennes à la place des plateaux viande</span>
+              </div>
+            )}
             {menus.length === 0 ? (
               <p className="mt-6 rounded-2xl border border-white/10 p-5 text-neutral-200">
                 Pas de menu prêt pour ce nombre de personnes. Composez votre commande sur la carte ou contactez-nous.
@@ -280,7 +406,7 @@ export default function CommandeExpress() {
               <p className="mt-4 text-sm text-neutral-400">Les buffets sont proposés à partir de 10 personnes.</p>
             )}
             <p className="mt-6 text-sm text-neutral-400">
-              Végétariens, sans gluten ou envie d’autre chose ? Vous pourrez ajuster après, ou{' '}
+              Sans gluten, allergies ou envie d’autre chose ? Précisez-le à l’étape suivante, ou{' '}
               <a href="#carte" className="font-semibold text-gold underline underline-offset-2">
                 composer vous-même à la carte
               </a>
@@ -297,6 +423,14 @@ export default function CommandeExpress() {
             className="mt-7"
             onSubmit={(e) => {
               e.preventDefault();
+              envoi.current = {
+                titre: choisi?.titre ?? 'Votre commande',
+                personnes,
+                total,
+                ttc,
+                info,
+                image: choisi ? IMAGE_MENU[choisi.key] : undefined,
+              };
               void submit('commande', FORM);
             }}
           >
@@ -327,11 +461,29 @@ export default function CommandeExpress() {
               <Field idPrefix={FORM.prefix} name="contact" label="Votre nom" required autoComplete="name" placeholder="Prénom Nom" />
               <Field idPrefix={FORM.prefix} name="tel" label="Téléphone" type="tel" required autoComplete="tel" placeholder="06 12 34 56 78" />
               <Field idPrefix={FORM.prefix} name="email" label="Email" type="email" required autoComplete="email" />
-              <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-3 [&_input]:min-w-0">
-                <Field idPrefix={FORM.prefix} name="date" label="Date" type="date" required min={dateMinISO()} />
-                <Field idPrefix={FORM.prefix} name="heure" label="Heure" type="time" required />
+              <div className="sm:col-span-2">
+                <ChoixRapide
+                  champ="date"
+                  label="Jour de livraison"
+                  options={jours.map((j) => ({ valeur: j.iso, haut: j.jour, bas: j.date }))}
+                  autre={{ type: 'date', min: dateMinISO() }}
+                />
               </div>
-              <Field idPrefix={FORM.prefix} name="adresse" label="Adresse de livraison" required autoComplete="street-address" />
+              <div className="sm:col-span-2">
+                <ChoixRapide
+                  key={occasion}
+                  champ="heure"
+                  label="Heure de livraison"
+                  options={CRENEAUX[occasion].map((h) => ({ valeur: h, bas: h.replace(':', 'h') }))}
+                  autre={{ type: 'time' }}
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <AdresseAuto idPrefix={FORM.prefix} />
+              </div>
+              <div className="sm:col-span-2">
+                <Field idPrefix={FORM.prefix} name="notes" label="Précisions (facultatif)" placeholder="Allergies, sans gluten, étage, code d’accès…" />
+              </div>
             </div>
 
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -346,6 +498,75 @@ export default function CommandeExpress() {
               Rien à payer maintenant : nous vous confirmons la commande, paiement à réception de la facture.
             </p>
           </form>
+        )}
+
+        {/* Étape 4 : confirmation */}
+        {etape === 4 && recap && (
+          <div className="mt-7">
+            <div className="flex items-start gap-4">
+              <motion.span
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ type: 'spring', stiffness: 400, damping: 18, delay: 0.1 }}
+                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gold text-2xl font-bold text-white shadow-lg shadow-gold/30"
+                aria-hidden="true"
+              >
+                ✓
+              </motion.span>
+              <div>
+                <p className="text-lg font-semibold text-white">Votre commande est bien envoyée.</p>
+                <p className="mt-1 text-neutral-300">
+                  Nous vous rappelons rapidement pour la confirmer. Un récapitulatif part aussi à <strong className="text-white">{recap.info.email}</strong>.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-6 overflow-hidden rounded-2xl border border-white/10 bg-ink">
+              <div className="flex items-center gap-3 border-b border-white/10 p-3">
+                <SafeImage src={recap.image} alt="" className="h-14 w-14 shrink-0 rounded-xl" />
+                <div>
+                  <p className="font-semibold text-white">
+                    {recap.titre} · {recap.personnes} pers.
+                  </p>
+                  <p className="text-sm text-neutral-300">
+                    <strong className="text-gold-light">{formatPrice(recap.total)} HT</strong> · {formatPrice(recap.ttc)} TTC
+                  </p>
+                </div>
+              </div>
+              <dl className="grid gap-3 p-4 text-sm sm:grid-cols-3">
+                <div>
+                  <dt className="text-xs uppercase tracking-wider text-neutral-400">Livraison</dt>
+                  <dd className="mt-0.5 font-semibold text-white first-letter:uppercase">
+                    {new Date(`${recap.info.date}T12:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} à{' '}
+                    {recap.info.heure.replace(':', 'h')}
+                  </dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="text-xs uppercase tracking-wider text-neutral-400">Adresse</dt>
+                  <dd className="mt-0.5 font-semibold text-white">{recap.info.adresse}</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <button type="button" onClick={() => telechargerAgenda(recap.info, recap.titre)} className="btn-gold py-3.5 sm:px-8">
+                Ajouter à mon agenda
+              </button>
+              <a href={`https://wa.me/${CONTACT.whatsappIntl}`} target="_blank" rel="noopener noreferrer" className="btn-outline py-3.5 sm:px-8">
+                Une question ? WhatsApp
+              </a>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setRecap(null);
+                aller(1);
+              }}
+              className="mt-5 text-sm font-semibold text-gold underline underline-offset-4"
+            >
+              Passer une autre commande
+            </button>
+          </div>
         )}
         </motion.div>
         </AnimatePresence>

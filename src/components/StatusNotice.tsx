@@ -7,7 +7,7 @@ import Icon from './Icon';
 export default function StatusNotice() {
   const { status, resetStatus } = useCart();
   const closeRef = useRef<HTMLButtonElement>(null);
-  const isDialog = status.state === 'success' || status.state === 'fallback';
+  const isDialog = (status.state === 'success' && status.source !== 'express') || status.state === 'fallback';
 
   useEffect(() => {
     if (isDialog) closeRef.current?.focus();
@@ -24,7 +24,7 @@ export default function StatusNotice() {
     return () => window.removeEventListener('keydown', onKey);
   }, [isDialog, resetStatus]);
 
-  if (status.state === 'idle') return <div aria-live="polite" className="sr-only" />;
+  if (status.state === 'idle' || (status.state === 'success' && status.source === 'express')) return <div aria-live="polite" className="sr-only" />;
 
   if (status.state === 'loading' || status.state === 'invalid') {
     return (

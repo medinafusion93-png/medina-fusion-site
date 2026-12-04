@@ -57,7 +57,8 @@ const CLES: Record<Exclude<Occasion, 'fetes'>, { moment: Moment; cles: string[];
   seminaire: { moment: 'evenement', cles: ['buffet-classique', 'buffet-standard', 'buffet-prestige', 'cocktail'], recommande: 'buffet-standard' },
 };
 
-export function menusExpress(occasion: Occasion, personnes: number): ExpressMenu[] {
+/** `vege` : convives végétariens (pris en compte pour les plateaux du déjeuner) */
+export function menusExpress(occasion: Occasion, personnes: number, vege = 0): ExpressMenu[] {
   const n = Math.max(1, Math.floor(personnes));
 
   let menus: Omit<ExpressMenu, 'recommande'>[];
@@ -75,7 +76,7 @@ export function menusExpress(occasion: Occasion, personnes: number): ExpressMenu
     recommande = MENUS_FETES.find((f) => f.highlight)?.id ?? '';
   } else {
     const def = CLES[occasion];
-    const dispo = candidates({ personnes: n, budget: 0, moment: def.moment, vege: 0 });
+    const dispo = candidates({ personnes: n, budget: 0, moment: def.moment, vege: Math.min(n, Math.max(0, vege)) });
     menus = def.cles
       .map((k) => dispo.find((c) => c.key === k))
       .filter((m): m is NonNullable<typeof m> => !!m)
@@ -85,4 +86,49 @@ export function menusExpress(occasion: Occasion, personnes: number): ExpressMenu
 
   if (!menus.some((m) => m.key === recommande)) recommande = menus[Math.min(1, menus.length - 1)]?.key ?? '';
   return menus.map((m) => ({ ...m, recommande: m.key === recommande }));
+}
+
+/** Créneaux de livraison proposés en un clic, selon l’occasion */
+export const CRENEAUX: Record<Occasion, string[]> = {
+  'petit-dej': ['08:00', '08:30', '09:00', '09:30'],
+  dejeuner: ['11:30', '12:00', '12:30', '13:00'],
+  seminaire: ['11:30', '12:00', '12:30', '18:30', '19:00'],
+  fetes: ['12:00', '12:30', '18:30', '19:00', '19:30'],
+};
+
+/** `nb` jours de livraison consécutifs à partir de `debutISO` (AAAA-MM-JJ) */
+export function prochainsJours(debutISO: string, nb = 6): { iso: string; jour: string; date: string }[] {
+  const [a, m, j] = debutISO.split('-').map(Number) as [number, number, number];
+  return Array.from({ length: nb }, (_, i) => {
+    const d = new Date(a, m - 1, j + i, 12);
+    const pad = (x: number) => String(x).padStart(2, '0');
+    return {
+      iso: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+      jour: d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', ''),
+      date: d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).replace('.', ''),
+    };
+  });
+}
+
+/** Fichier agenda (.ics) de la livraison, à l’heure locale de Paris */
+export function fichierAgenda(e: { titre: string; dateISO: string; heure: string; adresse: string; description: string }): string {
+  const debut = `${e.dateISO.replace(/-/g, '')}T${e.heure.replace(':', '')}00`;
+  const [h, min] = e.heure.split(':').map(Number) as [number, number];
+  const fin = `${e.dateISO.replace(/-/g, '')}T${String(Math.min(23, h + 1)).padStart(2, '0')}${String(min).padStart(2, '0')}00`;
+  const esc = (t: string) => t.replace(/[\\,;]/g, (c) => `\\${c}`).replace(/\n/g, '\\n');
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Medina Fusion//Traiteur//FR',
+    'BEGIN:VEVENT',
+    `UID:mf-${debut}-${Math.random().toString(36).slice(2)}@medinafusion.com`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').split('.')[0]}Z`,
+    `DTSTART;TZID=Europe/Paris:${debut}`,
+    `DTEND;TZID=Europe/Paris:${fin}`,
+    `SUMMARY:${esc(e.titre)}`,
+    `LOCATION:${esc(e.adresse)}`,
+    `DESCRIPTION:${esc(e.description)}`,
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n');
 }

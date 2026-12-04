@@ -168,7 +168,7 @@ export function OrderProvider({ children }: { children: ReactNode }) {
       void enregistrerDemande(payload);
       const ok = await postToWebhook(payload);
       if (ok) {
-        setStatus({ state: 'success', type });
+        setStatus({ state: 'success', type, ...(form?.id === 'express-form' ? { source: 'express' as const } : {}) });
         if (type === 'commande') setQuantities({});
       } else {
         setStatus({ state: 'fallback', type });

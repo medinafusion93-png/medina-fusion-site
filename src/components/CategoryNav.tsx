@@ -5,7 +5,6 @@ import { useCart } from '../hooks/useCart';
 
 const LINKS = [
   ...(menusFetesActifs() ? [{ id: 'fetes', label: '🎄 Menus de Fêtes' }] : []),
-  { id: 'simulateur', label: 'Menu selon budget' },
   ...CATEGORIES.map((c) => ({ id: c.id, label: c.titre })),
   { id: 'formules', label: 'Formules' },
     { id: 'faq', label: 'FAQ' },

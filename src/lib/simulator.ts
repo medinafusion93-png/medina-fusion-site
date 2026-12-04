@@ -224,7 +224,7 @@ const RECIPES: Recipe[] = [
   {
     key: 'buffet-classique',
     titre: 'Buffet Classique',
-    description: 'Notre buffet traiteur complet',
+    description: 'Notre buffet libano-tunisien à partager, livré prêt à servir',
     moments: ['evenement', 'dejeuner'],
     min: 10,
     build: ({ n }) => [{ id: 'buffet-classique', quantite: n }],
@@ -232,7 +232,7 @@ const RECIPES: Recipe[] = [
   {
     key: 'buffet-standard',
     titre: 'Buffet Standard',
-    description: 'Le plus choisi — jus artisanal offert',
+    description: 'Buffet à partager, jus artisanal offert',
     moments: ['evenement', 'dejeuner'],
     min: 10,
     build: ({ n }) => [{ id: 'buffet-standard', quantite: n }],

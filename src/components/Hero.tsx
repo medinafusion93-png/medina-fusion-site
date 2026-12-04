@@ -26,7 +26,7 @@ export default function Hero() {
             <span className="block font-sans text-xs font-semibold text-gold-light">Traiteur entreprises</span>
           </span>
         </a>
-        <a href="#commande" className="btn-gold px-5">
+        <a href="#express" className="btn-gold px-5">
           Commander
         </a>
       </div>
@@ -80,8 +80,8 @@ export default function Hero() {
             </ul>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <a href="#carte" className="btn-gold px-7 text-base">
-                Composer ma commande
+              <a href="#express" className="btn-gold px-7 text-base">
+                Commander en 1 minute
               </a>
               <TastingButton />
             </div>

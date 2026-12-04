@@ -42,7 +42,8 @@ export interface OrderContextValue {
 
   status: SubmitStatus;
   resetStatus: () => void;
-  submit: (type: OrderType) => Promise<void>;
+  /** `form` : formulaire à faire défiler en cas d’erreur (par défaut le formulaire complet) */
+  submit: (type: OrderType, form?: { id: string; prefix: string }) => Promise<void>;
   openWhatsApp: () => void;
   /** Fenêtre « nom + téléphone » affichée avant WhatsApp si ces infos manquent */
   whatsappGate: boolean;
@@ -74,10 +75,10 @@ function loadQuantities(): Quantities {
 
 const FORM_ID = 'commande';
 
-function focusForm(errors: FieldErrors) {
+function focusForm(errors: FieldErrors, form = { id: FORM_ID, prefix: 'field-' }) {
   const first = Object.keys(errors)[0];
-  const el = first ? document.getElementById(`field-${first}`) : null;
-  document.getElementById(FORM_ID)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const el = first ? document.getElementById(`${form.prefix}${first}`) : null;
+  document.getElementById(form.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   if (el instanceof HTMLElement) setTimeout(() => el.focus({ preventScroll: true }), 400);
 }
 
@@ -140,7 +141,7 @@ export function OrderProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const submit = useCallback(
-    async (type: OrderType) => {
+    async (type: OrderType, form?: { id: string; prefix: string }) => {
       if (status.state === 'loading') return;
       if (type === 'commande' && lines.length === 0) {
         setStatus({ state: 'invalid', message: 'Votre panier est vide : ajoutez au moins un article.' });
@@ -157,7 +158,7 @@ export function OrderProvider({ children }: { children: ReactNode }) {
               ? 'Pour demander une dégustation, indiquez votre entreprise et un email ou un téléphone.'
               : 'Merci de compléter les champs indiqués.',
         });
-        focusForm(errs);
+        focusForm(errs, form);
         return;
       }
 

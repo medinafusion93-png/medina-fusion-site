@@ -19,11 +19,13 @@ interface FieldProps {
   hint?: ReactNode;
   textarea?: boolean;
   className?: string;
+  /** Préfixe d’id (deux formulaires sur la page : `field-` et `express-`) */
+  idPrefix?: string;
 }
 
-function Field({ name, label, required, type = 'text', autoComplete, placeholder, min, hint, textarea, className = '' }: FieldProps) {
+export function Field({ name, label, required, type = 'text', autoComplete, placeholder, min, hint, textarea, className = '', idPrefix = 'field-' }: FieldProps) {
   const { info, setField, errors } = useCart();
-  const id = `field-${name}`;
+  const id = `${idPrefix}${name}`;
   const error = errors[name];
   const describedBy = [error ? `${id}-error` : '', hint ? `${id}-hint` : ''].filter(Boolean).join(' ') || undefined;
   const base = `w-full rounded-xl border bg-ink px-4 py-3 text-base text-white placeholder:text-neutral-500 transition focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold ${

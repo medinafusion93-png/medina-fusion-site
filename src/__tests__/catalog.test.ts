@@ -7,7 +7,7 @@ describe('catalogue', () => {
   it('contient toutes les lignes du PRD §3.3', () => {
     const counts = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.produits.length]));
     expect(counts).toEqual({
-      'entrees-froides': 10,
+      'entrees-froides': 11, // + omek houria (déc. 2026)
       'entrees-chaudes': 8,
       sandwichs: 6, // 5 sandwichs + Formule Sandwich
       plateaux: 5, // Sans Gluten = 2 lignes
